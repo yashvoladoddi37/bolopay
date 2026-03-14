@@ -1,40 +1,53 @@
-# BoloPay -- Multilingual Voice-to-Payment AI Agent
+# BoloPay
 
-> **"Bolo aur bhejo"** -- Speak and send. BoloPay turns voice commands in any Indian language into instant Pine Labs payment links.
+**Multilingual Voice-to-Payment AI Agent for Indian Merchants**
 
-BoloPay is an AI-powered payment assistant built for Indian merchants. It understands messy, real-world input -- Hinglish voice notes, code-mixed speech, regional languages -- and autonomously creates payment links via **Pine Labs Plural Hosted Checkout**.
+BoloPay lets local store owners create Pine Labs payment links using natural voice commands in any Indian language. The merchant speaks in Hindi, Hinglish, Kannada, Tamil, or English — the system transcribes, extracts payment details, validates against the store catalog, and generates a hosted checkout link. The customer receives a real payment page supporting UPI, Cards, NetBanking, and Wallets.
 
 ---
 
 ## How It Works
 
 ```
-Merchant speaks          Sarvam AI            Claude AI            Pine Labs
-(any Indian lang)  --->  STT Engine   --->   (Bedrock)    --->   Hosted Checkout
-                         saaras:v3           Extracts name,       Creates order,
-                         Transcribes         amount, items        returns payment URL
-                         10+ languages       Validates prices     UPI/Card/NetBanking
+Merchant speaks            Sarvam AI             Claude AI              Pine Labs
+(Hindi, Hinglish,    -->   Speech-to-Text   -->  (AWS Bedrock)    -->   Hosted Checkout
+ Kannada, Tamil...)        saaras:v3 model       Extracts name,         Creates order with
+                           10+ Indian languages  amount, items          line items, returns
+                                                 Validates prices       redirect URL
+                                                                        |
+                                                                        v
+                           Sarvam AI         <-- Confirmation       Customer pays via
+                           Text-to-Speech        in merchant's      UPI / Card / NetBanking
+                           bulbul:v3 model       language
 ```
 
-1. Merchant says: *"Rahul ko 2 t-shirt ka link bhejo, 1400 rupees"*
-2. Sarvam AI transcribes the Hindi/Hinglish voice to text
-3. Claude AI extracts: customer=Rahul, items=2x T-Shirt, amount=1400
-4. Pine Labs Plural API creates a hosted checkout order
-5. Merchant gets a payment link to share with the customer
-6. Sarvam TTS reads back the confirmation in the same language
+### Example
+
+The merchant says:
+
+> "Rahul ko 2 t-shirt ka payment link bhejo, 1400 rupees"
+
+BoloPay:
+1. Transcribes the Hinglish audio using Sarvam AI
+2. Claude extracts: customer = Rahul, items = 2x T-Shirt, amount = 1400
+3. Validates the amount against the store catalog (T-Shirts: Rs 499-999 each)
+4. Creates a Pine Labs hosted checkout order with line items
+5. Returns the payment link and speaks back a confirmation in Hindi
 
 ---
 
-## Key Features
+## Features
 
-| Feature | Description |
+| Feature | Detail |
 |---|---|
-| **Multilingual Voice** | Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, English, Hinglish -- auto-detected |
-| **AI Agent** | Extracts payment intent from messy natural language, validates prices against catalog |
-| **Pine Labs Integration** | Creates real hosted checkout orders with redirect URLs (UPI, Cards, NetBanking, Wallets) |
-| **Live Dashboard** | Real-time pipeline visualization, payment order tracking, status polling |
-| **TTS Response** | Agent speaks back confirmation in the merchant's language via Sarvam TTS |
-| **Smart Validation** | Flags suspicious amounts (e.g. Rs 20,000 for 2 t-shirts) using store catalog |
+| Multilingual Voice Input | Hindi, Hinglish, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, English — auto-detected |
+| AI-Powered Extraction | Parses messy, real-world merchant speech into structured payment data |
+| Price Validation | Flags suspicious amounts using the store's product catalog |
+| Pine Labs Integration | Creates hosted checkout orders with line items and redirect URLs |
+| Real-Time Pipeline | SSE-streamed visualization of each processing step (STT, LLM, Payment, TTS) |
+| Voice Response | Agent confirms back in the merchant's language via Sarvam TTS |
+| Status Tracking | Auto-polls Pine Labs for payment status updates |
+| Multi-Turn Context | Remembers conversation context within a session |
 
 ---
 
@@ -42,24 +55,25 @@ Merchant speaks          Sarvam AI            Claude AI            Pine Labs
 
 | Layer | Technology |
 |---|---|
-| **Backend** | Python, FastAPI, Uvicorn |
-| **Speech-to-Text** | Sarvam AI -- `saaras:v3` model (10+ Indian languages) |
-| **Text-to-Speech** | Sarvam AI -- `bulbul:v3` model |
-| **LLM / Agent** | AWS Bedrock -- Claude 3 Haiku with tool calling |
-| **Payments** | Pine Labs Plural -- Hosted Checkout API (UAT) |
-| **Frontend** | Vanilla HTML/CSS/JS -- Single-page dashboard |
+| Backend | Python, FastAPI, Uvicorn |
+| Speech-to-Text | Sarvam AI (saaras:v3 — 10+ Indian languages) |
+| Text-to-Speech | Sarvam AI (bulbul:v3) |
+| LLM | AWS Bedrock — Claude 3 Haiku with tool calling |
+| Payments | Pine Labs Plural — Hosted Checkout API |
+| Frontend | Single-page HTML/CSS/JS dashboard |
 
 ---
 
-## Quick Start
+## Setup
 
 ### Prerequisites
 
 - Python 3.10+
-- AWS credentials configured (for Bedrock access)
-- API keys for: **Sarvam AI**, **Pine Labs** (UAT credentials)
+- AWS credentials with Bedrock access
+- Sarvam AI API key
+- Pine Labs UAT credentials
 
-### 1. Install
+### Install
 
 ```bash
 python -m venv venv
@@ -67,98 +81,96 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure
+### Configure
 
 Create a `.env` file:
 
-```env
-SARVAM_API_KEY=your_sarvam_api_key
+```
+SARVAM_API_KEY=your_sarvam_key
 AWS_ACCESS_KEY_ID=your_aws_key
 AWS_SECRET_ACCESS_KEY=your_aws_secret
 AWS_DEFAULT_REGION=us-east-1
-PINELABS_CLIENT_ID=your_pinelabs_client_id
-PINELABS_CLIENT_SECRET=your_pinelabs_client_secret
+PINELABS_CLIENT_ID=your_client_id
+PINELABS_CLIENT_SECRET=your_client_secret
 PINELABS_MERCHANT_ID=your_merchant_id
 PINELABS_ENV=uat
-PINELABS_CALLBACK_URL=https://your-tunnel.trycloudflare.com/api/webhook/pinelabs
+PINELABS_CALLBACK_URL=https://your-tunnel-url/api/webhook/pinelabs
 ```
 
-### 3. Run
+### Run
 
 ```bash
 ./start.sh
-# or: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Open **http://localhost:8000** in your browser.
+Or directly:
+
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Open `http://localhost:8000`.
 
 ---
 
-## API Endpoints
+## API
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/voice/stream` | Voice audio -> STT -> Agent -> Payment (SSE) |
-| `POST` | `/api/text/stream` | Text message -> Agent -> Payment (SSE) |
-| `POST` | `/api/voice` | Voice input (non-streaming) |
-| `POST` | `/api/text` | Text input (non-streaming) |
-| `GET` | `/api/payments` | List all payment orders |
-| `GET` | `/api/payments/{id}/status` | Check order status from Pine Labs |
-| `POST` | `/api/payments/{id}/pay` | Trigger UPI test payment (UAT) |
-| `POST` | `/api/reset` | Reset conversation session |
-| `POST` | `/api/webhook/pinelabs` | Receive Pine Labs payment callbacks |
-| `GET` | `/api/catalog` | Get store product catalog |
-
----
-
-## Example Interactions
-
-**Hinglish voice:**
-> "Rahul ko 2 t-shirt ka payment link bhejo, 1400 rupees"
-> -> Creates Rs 1,400 payment link for Rahul (2x T-Shirt)
-
-**Hindi voice:**
-> "Priya ko ek saree ke liye 2500 rupay ka link bana do"
-> -> Creates Rs 2,500 payment link for Priya (1x Saree)
-
-**English text:**
-> "Create payment link for Amit, 3 kurtas, total 2997"
-> -> Creates Rs 2,997 payment link for Amit (3x Kurta)
-
-**Status check:**
-> "Priya ka payment status check karo"
-> -> Looks up Priya's order and reports current status
-
-**Smart validation:**
-> "Rahul ko 21000 ka link bhejo for 2 t-shirts"
-> -> Agent flags: "Rs 21,000 seems high for 2 t-shirts (our range: Rs 499-999 each)"
+| POST | /api/voice/stream | Voice input with SSE pipeline streaming |
+| POST | /api/text/stream | Text input with SSE pipeline streaming |
+| POST | /api/voice | Voice input (non-streaming) |
+| POST | /api/text | Text input (non-streaming) |
+| GET | /api/payments | List all payment orders |
+| GET | /api/payments/{id}/status | Check order status from Pine Labs |
+| GET | /api/payments/refresh-all | Poll all pending orders for status updates |
+| POST | /api/payments/{id}/pay | Trigger UPI test payment (UAT only) |
+| POST | /api/reset | Reset conversation session |
+| POST | /api/webhook/pinelabs | Receive Pine Labs payment callbacks |
+| GET | /api/catalog | Get store product catalog |
+| GET | /payment/return | Post-checkout return page |
 
 ---
 
 ## Project Structure
 
 ```
-BoloPay/
-├── app.py              # FastAPI backend -- agent, STT/TTS, payment APIs
-├── static/
-│   └── index.html      # Dashboard SPA (voice/text input, chat, payments)
-├── catalog.json        # Store product catalog (StyleBazaar clothing)
-├── data.json           # Local payment order store
-├── start.sh            # Server start/stop script
-├── requirements.txt    # Python dependencies
-└── .env                # API keys (gitignored)
+bolopay/
+  app.py              Backend — agent, STT/TTS, Pine Labs APIs, SSE streaming
+  static/
+    index.html        Single-page dashboard (chat, pipeline, orders, catalog)
+  catalog.json        Store product catalog (StyleBazaar — clothing)
+  data.json           Local payment order store
+  start.sh            Server start/stop script
+  requirements.txt    Python dependencies
+  test_bedrock.py     Standalone Bedrock connectivity test
+  test_sarvam.py      Standalone Sarvam STT test
+  .env                API keys and credentials (not committed)
 ```
 
 ---
 
-## Security
+## How the Agent Works
 
-- API keys stored in `.env` (gitignored)
-- Pine Labs UAT environment -- no real money moves
-- Session data is in-memory only (resets on server restart)
-- Webhook endpoint validates payload structure
+The AI agent uses a single system prompt with embedded catalog prices and three tools:
+
+- **create_payment_link** — Creates a Pine Labs hosted checkout order with line items parsed from the description
+- **check_payment_status** — Queries Pine Labs for real-time order status
+- **list_recent_payments** — Searches local orders by customer name
+
+The agent runs in a loop (up to 3 iterations) where it can chain tool calls — for example, listing payments to find an order ID, then checking its status. Conversation history is maintained per session.
 
 ---
 
-Built for the **Pine Labs Hackathon 2025**
-Powered by **Sarvam AI** | **AWS Bedrock** | **Pine Labs Plural**
+## Security Notes
+
+- API keys are stored in `.env` and excluded from version control
+- Pine Labs UAT environment is used — no real money is transferred
+- Session data is held in memory and cleared on server restart
+- The webhook endpoint validates payload structure before processing
+
+---
+
+Built for the Pine Labs Hackathon 2025.
+
+Powered by Sarvam AI, AWS Bedrock, and Pine Labs Plural.
