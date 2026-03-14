@@ -1,0 +1,17 @@
+{
+  "store": {
+    "name": "StyleBazaar",
+    "type": "Local Clothing Store",
+    "location": "Bengaluru, India"
+  },
+  "products": [
+    { "id": "TSHIRT", "name": "T-Shirt", "aliases": ["tshirt", "t shirt", "tee", "tees"], "price_range": [499, 999], "avg_price": 699 },
+    { "id": "KURTA", "name": "Kurta", "aliases": ["kurta", "kurti", "kurtas"], "price_range": [799, 1499], "avg_price": 999 },
+    { "id": "JEANS", "name": "Jeans", "aliases": ["jeans", "denim", "pant", "pants"], "price_range": [999, 1999], "avg_price": 1299 },
+    { "id": "SHIRT", "name": "Formal Shirt", "aliases": ["shirt", "formal shirt", "office shirt"], "price_range": [699, 1499], "avg_price": 999 },
+    { "id": "SAREE", "name": "Saree", "aliases": ["saree", "sari", "saadi", "sarees"], "price_range": [1299, 4999], "avg_price": 2499 },
+    { "id": "SALWAR", "name": "Salwar Suit", "aliases": ["salwar", "suit", "salwar kameez", "salwar suit"], "price_range": [999, 2999], "avg_price": 1799 },
+    { "id": "JACKET", "name": "Jacket", "aliases": ["jacket", "hoodie", "windcheater", "sweater"], "price_range": [1299, 2999], "avg_price": 1999 },
+    { "id": "DUPATTA", "name": "Dupatta", "aliases": ["dupatta", "stole", "scarf", "chunni"], "price_range": [299, 999], "avg_price": 599 }
+  ]
+}

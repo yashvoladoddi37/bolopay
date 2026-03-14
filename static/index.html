@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoloPay - Voice-to-Payment AI Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #09090b;
+            --bg-secondary: #0f0f13;
+            --bg-card: rgba(255,255,255,0.03);
+            --bg-glass: rgba(255,255,255,0.05);
+            --border: rgba(255,255,255,0.08);
+            --border-hover: rgba(255,255,255,0.15);
+            --text-primary: #e8e8ed;
+            --text-secondary: #8888a0;
+            --text-muted: #55556a;
+
+            --accent: #f97316;
+            --accent-glow: rgba(249,115,22,0.15);
+            --blue: #3b82f6;
+            --blue-glow: rgba(59,130,246,0.15);
+            --green: #22c55e;
+            --green-glow: rgba(34,197,94,0.15);
+            --red: #ef4444;
+            --amber: #f59e0b;
+
+            --font-sans: 'Inter', -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ===== LAYOUT ===== */
+        .app {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            grid-template-rows: 56px 1fr;
+            height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 17px;
+            letter-spacing: -0.03em;
+        }
+        .logo-mark {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), #fb923c);
+        }
+        .header-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border);
+        }
+        .header-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+        }
+        .header-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .header-store {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-ghost {
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-ghost:hover { color: var(--text-primary); border-color: var(--border-hover); }
+
+        /* ===== CHAT PANEL ===== */
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        /* Messages */
+        .msg {
+            max-width: 600px;
+            animation: msg-in 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        @keyframes msg-in {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .msg-user { align-self: flex-end; }
+        .msg-assistant { align-self: flex-start; }
+
+        .msg-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            padding: 0 2px;
+        }
+        .msg-user .msg-label { text-align: right; }
+
+        .msg-bubble {
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .msg-user .msg-bubble {
+            background: var(--accent);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+        .msg-assistant .msg-bubble {
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+
+        .msg-transcript {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-bottom: 6px;
+            padding: 0 2px;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 4px 0;
+        }
+        .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            animation: typing 1.2s infinite;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+            30% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Payment card inline */
+        .payment-created-card {
+            margin-top: 8px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background: rgba(34,197,94,0.06);
+            border: 1px solid rgba(34,197,94,0.15);
+        }
+        .payment-created-card .pcc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .payment-created-card .pcc-amount {
+            font-family: var(--font-mono);
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--green);
+        }
+        .payment-created-card .pcc-status {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 8px;
+            background: rgba(34,197,94,0.15);
+            color: var(--green);
+            text-transform: uppercase;
+            font-family: var(--font-mono);
+        }
+        .payment-created-card .pcc-detail {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .payment-created-card .pcc-methods {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .payment-created-card .pcc-method {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        /* ===== INPUT BAR ===== */
+        .input-bar {
+            padding: 16px 24px 20px;
+            border-top: 1px solid var(--border);
+        }
+        .input-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 6px 8px 6px 16px;
+            transition: border-color 0.2s;
+        }
+        .input-container:focus-within { border-color: var(--accent); }
+        .input-container input {
+            flex: 1;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            outline: none;
+        }
+        .input-container input::placeholder { color: var(--text-muted); }
+
+        .lang-select {
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 5px 8px;
+            border-radius: 6px;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+        .btn-send {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-send:hover { filter: brightness(1.15); }
+        .btn-send:disabled { opacity: 0.3; cursor: default; }
+
+        .btn-mic {
+            background: var(--bg-glass);
+            border: 1px solid var(--border) !important;
+            color: var(--text-secondary);
+        }
+        .btn-mic:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+        .btn-mic.recording {
+            background: rgba(239,68,68,0.15);
+            border-color: rgba(239,68,68,0.3) !important;
+            color: var(--red);
+            animation: mic-pulse 1s infinite;
+        }
+        @keyframes mic-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.3); }
+            50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-tab {
+            flex: 1;
+            padding: 12px 0;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: none;
+            font-family: var(--font-sans);
+            transition: all 0.2s;
+        }
+        .sidebar-tab.active { color: var(--text-primary); border-bottom-color: var(--accent); }
+        .sidebar-tab:hover:not(.active) { color: var(--text-secondary); }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .sidebar-content::-webkit-scrollbar { width: 4px; }
+        .sidebar-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        /* Pipeline */
+        .pipeline-section { display: none; }
+        .pipeline-section.active { display: block; }
+
+        .pipeline-run {
+            margin-bottom: 16px;
+            padding: 12px;
+            border-radius: var(--radius);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+        }
+        .pipeline-run-header {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            margin-bottom: 10px;
+        }
+        .pipeline-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+        .pipeline-step-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+        .pipeline-step-icon.running {
+            background: var(--accent-glow);
+            border: 1.5px solid var(--accent);
+            color: var(--accent);
+            animation: step-spin 1s linear infinite;
+        }
+        @keyframes step-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .pipeline-step-icon.done {
+            background: var(--green-glow);
+            border: 1.5px solid var(--green);
+            color: var(--green);
+        }
+        .pipeline-step-icon.error {
+            background: rgba(239,68,68,0.15);
+            border: 1.5px solid var(--red);
+            color: var(--red);
+        }
+        .pipeline-step-icon.skipped {
+            background: var(--bg-glass);
+            border: 1.5px solid var(--text-muted);
+            color: var(--text-muted);
+        }
+        .pipeline-step-label {
+            color: var(--text-secondary);
+            flex: 1;
+            font-size: 12px;
+        }
+        .pipeline-step-label.running { color: var(--accent); }
+        .pipeline-step-label.done { color: var(--text-primary); }
+
+        .pipeline-connector {
+            width: 1px;
+            height: 8px;
+            background: var(--border);
+            margin-left: 10px;
+        }
+
+        /* Payments */
+        .payments-section { display: none; }
+        .payments-section.active { display: block; }
+
+        /* Catalog */
+        .catalog-section { display: none; }
+        .catalog-section.active { display: block; }
+
+        .catalog-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+            transition: border-color 0.15s;
+        }
+        .catalog-item:hover { border-color: var(--border-hover); }
+        .catalog-item-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .catalog-item-price {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .catalog-item-range {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .payment-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+        .payment-row {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            margin-bottom: 10px;
+            animation: msg-in 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        .payment-row-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+        .payment-desc {
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .payment-customer {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .payment-amount {
+            font-family: var(--font-mono);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .payment-row-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .payment-id {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-muted);
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .badge-created { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+        .badge-pending { background: rgba(245,158,11,0.08); color: var(--amber); border: 1px solid rgba(245,158,11,0.15); }
+        .badge-processed, .badge-paid { background: var(--green-glow); color: var(--green); border: 1px solid rgba(34,197,94,0.2); }
+        .badge-failed { background: rgba(239,68,68,0.12); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+
+        .btn-pay {
+            background: var(--green);
+            color: #000;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-family: var(--font-sans);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-pay:hover { filter: brightness(1.1); }
+        .btn-pay:disabled { opacity: 0.4; cursor: default; }
+
+        /* ===== WELCOME ===== */
+        .welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 40px;
+            text-align: center;
+        }
+        .welcome-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--accent), #fb923c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(249,115,22,0.2);
+        }
+        .welcome h2 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+        .welcome p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 420px;
+        }
+        .welcome-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-top: 28px;
+            margin-bottom: 12px;
+        }
+        .welcome-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            max-width: 520px;
+        }
+        .welcome-chip {
+            padding: 10px 16px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--bg-glass);
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            line-height: 1.3;
+        }
+        .welcome-chip:hover {
+            background: var(--accent-glow);
+            border-color: rgba(249,115,22,0.25);
+            color: var(--accent);
+        }
+        .welcome-chip .chip-lang {
+            font-size: 10px;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 2px;
+        }
+
+        /* ===== FLOW INDICATOR ===== */
+        .flow-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+        }
+        .flow-step {
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--text-muted);
+            padding: 2px 8px;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .flow-step.active {
+            background: var(--accent-glow);
+            color: var(--accent);
+        }
+        .flow-step.done {
+            color: var(--green);
+        }
+        .flow-arrow { font-size: 10px; color: var(--text-muted); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .app {
+                grid-template-columns: 1fr;
+            }
+            .sidebar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-mark">B</div>
+                    BoloPay
+                </div>
+                <div class="header-divider"></div>
+                <div class="header-badge">
+                    <div class="header-badge-dot"></div>
+                    AI Ready
+                </div>
+                <span class="header-store">StyleBazaar</span>
+            </div>
+            <div class="header-actions">
+                <div class="flow-bar" id="flowBar">
+                    <span class="flow-step" id="flowSTT">Voice</span>
+                    <span class="flow-arrow">&rarr;</span>
+                    <span class="flow-step" id="flowLLM">AI</span>
+                    <span class="flow-arrow">&rarr;</span>
+                    <span class="flow-step" id="flowPay">Payment</span>
+                </div>
+                <button class="btn-ghost" onclick="resetSession()">Reset</button>
+            </div>
+        </header>
+
+        <div class="chat-panel">
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome" id="welcomeScreen">
+                    <div class="welcome-icon">&#9889;</div>
+                    <h2>Bolo aur bhejo</h2>
+                    <p>Speak in any language &mdash; Hindi, Kannada, Tamil, English, Hinglish &mdash; and BoloPay will create Pine Labs payment links for your customers instantly.</p>
+                    <div class="welcome-label">Try saying or typing</div>
+                    <div class="welcome-chips">
+                        <div class="welcome-chip" onclick="sendQuickMessage('Rahul ko 2 t-shirt ka payment link bhejo, 1400 rupees')">
+                            Rahul ko 2 t-shirt, &#8377;1400
+                            <span class="chip-lang">Hinglish</span>
+                        </div>
+                        <div class="welcome-chip" onclick="sendQuickMessage('Priya ke liye 1 saree ka payment, 2500 rupees')">
+                            Priya ke liye 1 saree, &#8377;2500
+                            <span class="chip-lang">Hinglish</span>
+                        </div>
+                        <div class="welcome-chip" onclick="sendQuickMessage('Create payment link for Amit, 3 kurtas, total 2997')">
+                            Amit &mdash; 3 kurtas, &#8377;2997
+                            <span class="chip-lang">English</span>
+                        </div>
+                        <div class="welcome-chip" onclick="sendQuickMessage('Priya ka payment status check karo')">
+                            Priya ka status check karo
+                            <span class="chip-lang">Hinglish</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="input-bar">
+                <div class="input-container">
+                    <input type="text" id="textInput" placeholder="Type a payment command..." autocomplete="off"
+                           onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}">
+                    <select class="lang-select" id="langSelect">
+                        <option value="auto">Auto</option>
+                        <option value="hi-IN">Hindi</option>
+                        <option value="kn-IN">Kannada</option>
+                        <option value="ta-IN">Tamil</option>
+                        <option value="te-IN">Telugu</option>
+                        <option value="bn-IN">Bengali</option>
+                        <option value="mr-IN">Marathi</option>
+                        <option value="gu-IN">Gujarati</option>
+                        <option value="ml-IN">Malayalam</option>
+                        <option value="en-IN">English</option>
+                    </select>
+                    <button class="btn-icon btn-mic" id="btnMic" onclick="toggleRecording()" title="Hold to record voice">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <button class="btn-icon btn-send" id="btnSend" onclick="sendMessage()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab" data-tab="catalog" onclick="switchTab('catalog')">Catalog</button>
+                <button class="sidebar-tab active" data-tab="pipeline" onclick="switchTab('pipeline')">Pipeline</button>
+                <button class="sidebar-tab" data-tab="payments" onclick="switchTab('payments')">Orders</button>
+            </div>
+            <div class="sidebar-content">
+                <div class="catalog-section" id="catalogSection">
+                    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.06em;font-weight:500;">StyleBazaar &mdash; Price List</div>
+                    <div id="catalogList"></div>
+                </div>
+                <div class="pipeline-section active" id="pipelineSection">
+                    <div class="pipeline-placeholder" style="text-align:center;padding:32px 16px;color:var(--text-muted);font-size:13px;line-height:1.6;">
+                        Each request flows through:<br>
+                        <strong style="color:var(--text-secondary);">Voice &rarr; Sarvam STT &rarr; Claude AI &rarr; Pine Labs &rarr; TTS</strong><br><br>
+                        Steps will appear here in real-time.
+                    </div>
+                </div>
+                <div class="payments-section" id="paymentsSection">
+                    <div class="payment-empty" id="paymentEmpty">No orders yet.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ===== STATE =====
+let sessionId = localStorage.getItem('bolopay_session') || crypto.randomUUID();
+localStorage.setItem('bolopay_session', sessionId);
+let isProcessing = false;
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let pipelineRunCount = 0;
+
+const chatMessages = document.getElementById('chatMessages');
+const textInput = document.getElementById('textInput');
+const welcomeScreen = document.getElementById('welcomeScreen');
+const pipelineSection = document.getElementById('pipelineSection');
+const paymentsSection = document.getElementById('paymentsSection');
+
+// ===== FLOW BAR =====
+function updateFlowBar(active) {
+    ['STT','LLM','Pay'].forEach(s => {
+        document.getElementById('flow'+s).className = 'flow-step';
+    });
+    if (active) document.getElementById('flow'+active).classList.add('active');
+}
+
+// ===== MESSAGES =====
+function hideWelcome() {
+    if (welcomeScreen) welcomeScreen.style.display = 'none';
+}
+
+function addMessage(role, text, extra) {
+    hideWelcome();
+    const div = document.createElement('div');
+    div.className = `msg msg-${role}`;
+
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = role === 'user' ? 'You' : 'BoloPay';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML = formatText(text);
+
+    div.appendChild(label);
+
+    // Show transcript for voice messages
+    if (extra?.transcript) {
+        const tr = document.createElement('div');
+        tr.className = 'msg-transcript';
+        tr.textContent = `Heard: "${extra.transcript}"`;
+        div.appendChild(tr);
+    }
+
+    div.appendChild(bubble);
+
+    // Show inline payment card if a payment was created
+    if (extra?.actions) {
+        for (const action of extra.actions) {
+            if (action.function === 'create_payment_link' && action.result && !action.result.error) {
+                const card = buildPaymentCard(action.result);
+                div.appendChild(card);
+            }
+        }
+    }
+
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return div;
+}
+
+function buildPaymentCard(pl) {
+    const card = document.createElement('div');
+    card.className = 'payment-created-card';
+    const methods = (pl.payment_methods || ['UPI','CARD','NETBANKING','WALLET']).map(
+        m => `<span class="pcc-method">${esc(m)}</span>`
+    ).join('');
+    const redirectLink = pl.redirect_url
+        ? `<a href="${esc(pl.redirect_url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:6px 14px;border-radius:6px;background:var(--green);color:#000;font-size:12px;font-weight:600;text-decoration:none;">Open Payment Page</a>`
+        : '';
+    card.innerHTML = `
+        <div class="pcc-header">
+            <span class="pcc-amount">\u20B9${(pl.amount||0).toLocaleString('en-IN')}</span>
+            <span class="pcc-status">${esc(pl.status || 'CREATED')}</span>
+        </div>
+        <div class="pcc-detail">
+            <strong>${esc(pl.customer_name || '')}</strong> &mdash; ${esc(pl.description || '')}
+        </div>
+        <div class="pcc-methods">${methods}</div>
+        ${redirectLink}
+    `;
+    return card;
+}
+
+function formatText(text) {
+    if (!text) return '';
+    return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-family:var(--font-mono);font-size:12px;">$1</code>')
+        .replace(/\n/g, '<br>');
+}
+
+function addTypingIndicator() {
+    const div = document.createElement('div');
+    div.className = 'msg msg-assistant';
+    div.id = 'typingIndicator';
+    div.innerHTML = `
+        <div class="msg-label">BoloPay</div>
+        <div class="typing-indicator"><span></span><span></span><span></span></div>
+    `;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTypingIndicator() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+}
+
+function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+// ===== PIPELINE =====
+function createPipelineRun() {
+    pipelineRunCount++;
+    const run = document.createElement('div');
+    run.className = 'pipeline-run';
+    run.id = `pipelineRun-${pipelineRunCount}`;
+    run.innerHTML = `<div class="pipeline-run-header">Run #${pipelineRunCount}</div>`;
+
+    const placeholder = pipelineSection.querySelector('.pipeline-placeholder');
+    if (placeholder) placeholder.remove();
+
+    pipelineSection.prepend(run);
+    return run;
+}
+
+function addPipelineStep(runEl, step) {
+    if (runEl.querySelector('.pipeline-step')) {
+        const conn = document.createElement('div');
+        conn.className = 'pipeline-connector';
+        runEl.appendChild(conn);
+    }
+
+    const stepDiv = document.createElement('div');
+    stepDiv.className = 'pipeline-step';
+
+    const statusClass = step.status || 'running';
+    const icon = statusClass === 'done' ? '\u2713' : statusClass === 'error' ? '\u2717' : statusClass === 'skipped' ? '\u2014' : '\u25CB';
+
+    stepDiv.innerHTML = `
+        <div class="pipeline-step-icon ${statusClass}">${icon}</div>
+        <span class="pipeline-step-label ${statusClass}">${formatStepLabel(step)}</span>
+    `;
+    runEl.appendChild(stepDiv);
+    return stepDiv;
+}
+
+function updatePipelineStep(stepDiv, status) {
+    const icon = stepDiv.querySelector('.pipeline-step-icon');
+    const label = stepDiv.querySelector('.pipeline-step-label');
+    icon.className = `pipeline-step-icon ${status}`;
+    icon.textContent = status === 'done' ? '\u2713' : status === 'error' ? '\u2717' : status === 'skipped' ? '\u2014' : '\u25CB';
+    label.className = `pipeline-step-label ${status}`;
+}
+
+function formatStepLabel(step) {
+    const s = step.step || '';
+    if (s === 'sarvam_stt') return 'Sarvam STT' + (step.transcript ? `: "${step.transcript.slice(0,35)}..."` : '');
+    if (s === 'sarvam_tts') return 'Sarvam TTS';
+    if (s === 'bedrock_llm') return 'Claude AI (Bedrock)';
+    if (s.startsWith('tool:')) {
+        const name = s.slice(5);
+        if (name === 'create_payment_link') return 'Pine Labs: Create Order';
+        if (name === 'check_payment_status') return 'Pine Labs: Check Status';
+        if (name === 'list_recent_payments') return 'Search Orders';
+        return `Tool: ${name}`;
+    }
+    return s;
+}
+
+// ===== SSE STREAMING =====
+function streamRequest(url, body) {
+    return new Promise((resolve, reject) => {
+        hideWelcome();
+        addTypingIndicator();
+
+        const pipelineRun = createPipelineRun();
+        let stepElements = {};
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+        xhr.setRequestHeader('X-Session-Id', sessionId);
+
+        let buffer = '';
+        let lastIndex = 0;
+
+        xhr.onprogress = function() {
+            buffer = xhr.responseText;
+            const newData = buffer.substring(lastIndex);
+            lastIndex = buffer.length;
+
+            const events = newData.split('\n\n').filter(e => e.trim());
+            for (const eventStr of events) {
+                const lines = eventStr.split('\n');
+                let eventType = '', eventData = '';
+                for (const line of lines) {
+                    if (line.startsWith('event: ')) eventType = line.slice(7);
+                    else if (line.startsWith('data: ')) eventData = line.slice(6);
+                }
+                if (!eventType || !eventData) continue;
+
+                try {
+                    const data = JSON.parse(eventData);
+
+                    if (eventType === 'step') {
+                        const key = data.step;
+                        // Update flow bar
+                        if (key === 'sarvam_stt') updateFlowBar('STT');
+                        else if (key === 'bedrock_llm') updateFlowBar('LLM');
+                        else if (key.startsWith('tool:') && key.includes('payment')) updateFlowBar('Pay');
+                        else if (key === 'sarvam_tts') updateFlowBar(null);
+
+                        if (stepElements[key]) {
+                            updatePipelineStep(stepElements[key], data.status);
+                        } else {
+                            stepElements[key] = addPipelineStep(pipelineRun, data);
+                        }
+                    }
+
+                    if (eventType === 'done') {
+                        removeTypingIndicator();
+                        updateFlowBar(null);
+
+                        if (data.error) {
+                            addMessage('assistant', data.error);
+                        } else {
+                            addMessage('assistant', data.agent_response, {
+                                transcript: data.transcript,
+                                actions: data.actions,
+                            });
+                            if (data.audio) playAudio(data.audio);
+                        }
+
+                        refreshPayments();
+                        resolve(data);
+                    }
+                } catch(e) {}
+            }
+        };
+
+        xhr.onerror = function() {
+            removeTypingIndicator();
+            addMessage('assistant', 'Connection error. Please try again.');
+            reject(new Error('Network error'));
+        };
+
+        xhr.onload = function() {
+            if (lastIndex < buffer.length) xhr.onprogress();
+        };
+
+        xhr.send(body);
+    });
+}
+
+// ===== SEND MESSAGE =====
+async function sendMessage() {
+    const text = textInput.value.trim();
+    if (!text || isProcessing) return;
+
+    isProcessing = true;
+    textInput.value = '';
+    textInput.disabled = true;
+
+    addMessage('user', text);
+
+    const formData = new FormData();
+    formData.append('message', text);
+
+    try {
+        await streamRequest('/api/text/stream', formData);
+    } catch(e) {}
+
+    isProcessing = false;
+    textInput.disabled = false;
+    textInput.focus();
+}
+
+function sendQuickMessage(text) {
+    textInput.value = text;
+    sendMessage();
+}
+
+// ===== VOICE =====
+async function toggleRecording() {
+    const btn = document.getElementById('btnMic');
+    if (isRecording) {
+        isRecording = false;
+        btn.classList.remove('recording');
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (e) => {
+            if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+            stream.getTracks().forEach(t => t.stop());
+            if (audioChunks.length === 0) return;
+
+            const blob = new Blob(audioChunks, { type: 'audio/wav' });
+            isProcessing = true;
+            textInput.disabled = true;
+
+            addMessage('user', '(voice message)');
+
+            const formData = new FormData();
+            formData.append('audio', blob, 'recording.wav');
+            formData.append('language', document.getElementById('langSelect').value);
+
+            try {
+                await streamRequest('/api/voice/stream', formData);
+            } catch(e) {}
+
+            isProcessing = false;
+            textInput.disabled = false;
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        btn.classList.add('recording');
+    } catch(e) {
+        console.error('Mic access denied:', e);
+    }
+}
+
+// ===== AUDIO =====
+function playAudio(base64) {
+    if (!base64) return;
+    try {
+        const bytes = atob(base64);
+        const arr = new Uint8Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+        const blob = new Blob([arr], { type: 'audio/wav' });
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.volume = 0.8;
+        audio.play().catch(() => {});
+    } catch(e) {}
+}
+
+// ===== PAYMENTS =====
+async function refreshPayments() {
+    try {
+        const resp = await fetch('/api/payments');
+        const data = await resp.json();
+        const links = data.payment_links || [];
+        const container = paymentsSection;
+        const empty = document.getElementById('paymentEmpty');
+
+        container.querySelectorAll('.payment-row').forEach(r => r.remove());
+
+        if (links.length === 0) {
+            if (empty) empty.style.display = 'block';
+            return;
+        }
+        if (empty) empty.style.display = 'none';
+
+        for (const link of [...links].reverse()) {
+            const row = document.createElement('div');
+            row.className = 'payment-row';
+
+            const status = (link.status || 'CREATED').toUpperCase();
+            const badgeClass = (status === 'PROCESSED' || status === 'PAID') ? 'badge-processed'
+                : status === 'PENDING' ? 'badge-pending'
+                : status === 'FAILED' ? 'badge-failed'
+                : 'badge-created';
+            const canPay = status === 'CREATED';
+            const hasRedirect = link.redirect_url && link.redirect_url.length > 5;
+
+            row.innerHTML = `
+                <div class="payment-row-top">
+                    <div>
+                        <div class="payment-desc">${esc(link.description || 'Payment')}</div>
+                        <div class="payment-customer">${esc(link.customer_name || '')}</div>
+                    </div>
+                    <div class="payment-amount">\u20B9${(link.amount || 0).toLocaleString('en-IN')}</div>
+                </div>
+                <div class="payment-row-bottom">
+                    <span class="payment-id" title="${esc(link.id || link.order_id || '')}">${esc(link.id || link.order_id || '')}</span>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="badge ${badgeClass}">${status}</span>
+                        ${hasRedirect && canPay ? `<a href="${esc(link.redirect_url)}" target="_blank" rel="noopener" class="btn-pay" style="text-decoration:none;">Pay Now</a>` : ''}
+                        ${!hasRedirect && canPay ? `<button class="btn-pay" onclick="triggerPayment('${esc(link.id || link.order_id)}', this)">Pay UPI</button>` : ''}
+                    </div>
+                </div>
+            `;
+            container.appendChild(row);
+        }
+    } catch(e) {}
+}
+
+async function triggerPayment(orderId, btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Processing...'; }
+    try {
+        const resp = await fetch(`/api/payments/${orderId}/pay`, { method: 'POST' });
+        const data = await resp.json();
+        if (data.error) {
+            if (btn) { btn.disabled = false; btn.textContent = 'Pay UPI'; }
+            return;
+        }
+        if (btn) btn.textContent = 'Polling...';
+        pollPaymentStatus(orderId, btn);
+    } catch(e) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Pay UPI'; }
+    }
+}
+
+function pollPaymentStatus(orderId, btn, attempts = 0) {
+    if (attempts > 15) { refreshPayments(); return; }
+    setTimeout(async () => {
+        try {
+            const resp = await fetch(`/api/payments/${orderId}/status`);
+            const data = await resp.json();
+            const status = (data.status || '').toUpperCase();
+            if (status === 'PROCESSED' || status === 'PAID' || status === 'FAILED') {
+                refreshPayments();
+                return;
+            }
+            pollPaymentStatus(orderId, btn, attempts + 1);
+        } catch(e) {
+            pollPaymentStatus(orderId, btn, attempts + 1);
+        }
+    }, 2000);
+}
+
+// ===== TABS =====
+const catalogSection = document.getElementById('catalogSection');
+
+function switchTab(tab) {
+    document.querySelectorAll('.sidebar-tab').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-tab') === tab);
+    });
+    catalogSection.classList.toggle('active', tab === 'catalog');
+    pipelineSection.classList.toggle('active', tab === 'pipeline');
+    paymentsSection.classList.toggle('active', tab === 'payments');
+    if (tab === 'payments') refreshPayments();
+    if (tab === 'catalog') loadCatalog();
+}
+
+// ===== CATALOG =====
+let catalogLoaded = false;
+async function loadCatalog() {
+    if (catalogLoaded) return;
+    try {
+        const resp = await fetch('/api/catalog');
+        const data = await resp.json();
+        const list = document.getElementById('catalogList');
+        list.innerHTML = '';
+        for (const p of (data.products || [])) {
+            const item = document.createElement('div');
+            item.className = 'catalog-item';
+            item.innerHTML = `
+                <div>
+                    <div class="catalog-item-name">${esc(p.name)}</div>
+                    <div class="catalog-item-range">${(p.aliases||[]).slice(0,3).join(', ')}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div class="catalog-item-price">\u20B9${p.avg_price.toLocaleString('en-IN')}</div>
+                    <div class="catalog-item-range">\u20B9${p.price_range[0]} &ndash; \u20B9${p.price_range[1]}</div>
+                </div>
+            `;
+            list.appendChild(item);
+        }
+        catalogLoaded = true;
+    } catch(e) {}
+}
+
+// ===== RESET =====
+async function resetSession() {
+    try {
+        await fetch('/api/reset', { method: 'POST', headers: { 'X-Session-Id': sessionId } });
+    } catch(e) {}
+
+    sessionId = crypto.randomUUID();
+    localStorage.setItem('bolopay_session', sessionId);
+    pipelineRunCount = 0;
+
+    chatMessages.innerHTML = '';
+    const w = document.createElement('div');
+    w.className = 'welcome';
+    w.id = 'welcomeScreen';
+    w.innerHTML = `
+        <div class="welcome-icon">&#9889;</div>
+        <h2>Bolo aur bhejo</h2>
+        <p>Speak in any language &mdash; Hindi, Kannada, Tamil, English, Hinglish &mdash; and BoloPay will create Pine Labs payment links for your customers instantly.</p>
+        <div class="welcome-label">Try saying or typing</div>
+        <div class="welcome-chips">
+            <div class="welcome-chip" onclick="sendQuickMessage('Rahul ko 2 t-shirt ka payment link bhejo, 1400 rupees')">Rahul ko 2 t-shirt, \u20B91400<span class="chip-lang">Hinglish</span></div>
+            <div class="welcome-chip" onclick="sendQuickMessage('Priya ke liye 1 saree ka payment, 2500 rupees')">Priya ke liye 1 saree, \u20B92500<span class="chip-lang">Hinglish</span></div>
+            <div class="welcome-chip" onclick="sendQuickMessage('Create payment link for Amit, 3 kurtas, total 2997')">Amit &mdash; 3 kurtas, \u20B92997<span class="chip-lang">English</span></div>
+            <div class="welcome-chip" onclick="sendQuickMessage('Priya ka payment status check karo')">Priya ka status check karo<span class="chip-lang">Hinglish</span></div>
+        </div>
+    `;
+    chatMessages.appendChild(w);
+    pipelineSection.innerHTML = '<div class="pipeline-placeholder" style="text-align:center;padding:32px 16px;color:var(--text-muted);font-size:13px;line-height:1.6;">Each request flows through:<br><strong style="color:var(--text-secondary);">Voice &rarr; Sarvam STT &rarr; Claude AI &rarr; Pine Labs &rarr; TTS</strong><br><br>Steps will appear here in real-time.</div>';
+    refreshPayments();
+}
+
+// ===== AUTO-POLL — refresh statuses for pending orders every 10s =====
+setInterval(async () => {
+    try {
+        const resp = await fetch('/api/payments/refresh-all');
+        const data = await resp.json();
+        if (data.updated > 0) refreshPayments();
+    } catch(e) {}
+}, 10000);
+
+// ===== INIT =====
+refreshPayments();
+textInput.focus();
+</script>
+</body>
+</html>
